@@ -1,0 +1,33 @@
+name: Verify Vellum
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - name: Run the pure Ruby suites
+        run: |
+          gem install minitest -v 5.25.4 --no-document
+          ruby -Ilib -Itest -e 'Dir["test/**/test_*.rb"].sort.each { |path| require_relative path }'
+      - name: Build and smoke-test a Git-free source archive
+        run: |
+          work=$(mktemp -d)
+          mkdir "$work/source" "$work/installed" "$work/smoke"
+          git archive HEAD | tar -x -C "$work/source"
+          cd "$work/source"
+          gem build vellum.gemspec --output "$work/vellum.gem"
+          gem install --local --no-document --install-dir "$work/installed" "$work/vellum.gem"
+          cd "$work/smoke"
+          GEM_HOME="$work/installed" ruby "$work/installed/bin/vellum" version
