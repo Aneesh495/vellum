@@ -19,10 +19,8 @@ Gem::Specification.new do |spec|
   spec.metadata["bug_tracker_uri"] = "#{spec.homepage}/issues"
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
-    `git ls-files -z`.split("\x0").reject do |f|
-      (File.expand_path(f) == __FILE__) ||
-        f.start_with?(*%w[bin/ test/ spec/ features/ .git appveyor Gemfile])
-    end
+    Dir.glob(["lib/**/*", "ext/**/*", "docs/**/*", "examples/**/*",
+              "bin/vellum", "LICENSE", "README.md"]).select { |path| File.file?(path) }.sort
   end
   spec.bindir        = "bin"
   spec.executables   = ["vellum"]
