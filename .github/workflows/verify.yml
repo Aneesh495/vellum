@@ -21,6 +21,17 @@ jobs:
         run: |
           gem install minitest -v 5.25.4 --no-document
           ruby -Ilib -Itest -e 'Dir["test/**/test_*.rb"].sort.each { |path| require_relative path }'
+      - name: Fail clearly when DOT output is requested
+        run: |
+          work=$(mktemp -d)
+          printf "# fixture\n" > "$work/circuit.rb"
+          ruby bin/vellum compile "$work/circuit.rb"
+          if output=$(ruby bin/vellum compile "$work/circuit.rb" --dot "$work/output.dot" 2>&1); then
+            echo "Unexpected successful DOT export"
+            exit 1
+          fi
+          grep -F "DOT export is not implemented" <<<"$output"
+          test ! -e "$work/output.dot"
       - name: Build and smoke-test a Git-free source archive
         run: |
           work=$(mktemp -d)
