@@ -19,6 +19,11 @@ module Vellum
           opts.on("--dot PATH", "Output Graphviz DOT topology") { |v| dot_path = v }
         end.parse!(@args[1..])
 
+        if dot_path
+          log_error("DOT export is not implemented; omit --dot to compile without a graph.")
+          return 1
+        end
+
         log_info("Compiling circuit: #{circuit_path}...")
         load File.expand_path(circuit_path)
 
