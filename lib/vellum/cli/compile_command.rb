@@ -25,7 +25,18 @@ module Vellum
         end
 
         log_info("Compiling circuit: #{circuit_path}...")
-        load File.expand_path(circuit_path)
+        path = File.expand_path(circuit_path)
+        unless File.file?(path)
+          log_error("Circuit file not found: #{circuit_path}")
+          return 1
+        end
+
+        begin
+          load path
+        rescue LoadError, SyntaxError => e
+          log_error("Could not load circuit #{circuit_path}: #{e.message}")
+          return 1
+        end
 
         log_success("Circuit compiled successfully.")
         0
