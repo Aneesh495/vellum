@@ -18,8 +18,8 @@ module Vellum
         puts ""
 
         field = Algebra::Fields::BN254Scalar.instance
-        g1 = Curves::BN254G1.instance
-        g2 = Curves::BN254G2.instance
+        g1 = Algebra::Curves::BN254G1.instance
+        g2 = Algebra::Curves::BN254G2.instance
 
         # 1. Finite field multiplications
         n_field = 10_000
