@@ -14,7 +14,18 @@ module Vellum
 
         circuit_path = @args.first
         log_info("Inspecting circuit: #{circuit_path}...")
-        circuit = load File.expand_path(circuit_path)
+        path = File.expand_path(circuit_path)
+        unless File.file?(path)
+          log_error("Circuit file not found: #{circuit_path}")
+          return 1
+        end
+
+        begin
+          circuit = load path
+        rescue LoadError, SyntaxError => e
+          log_error("Could not load circuit #{circuit_path}: #{e.message}")
+          return 1
+        end
 
         if circuit.is_a?(DSL::CompiledCircuit)
           TUI::Inspector.inspect_circuit(circuit.r1cs)
