@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "polynomial"
+require_relative "interpolation"
 
 module Vellum
   module Algebra
@@ -58,9 +59,6 @@ module Vellum
       # L_i(x) = (omega_i / n) * (x^n - 1) / (x - omega_i)
       def evaluate_all_lagrange_at_point(x)
         x_elem = x.is_a?(FieldElement) ? x : @field.element(x)
-        zh = evaluate_vanishing_polynomial(x_elem)
-        n_inv = @field.element(@size).inv
-
         elems = elements
         # If x is one of the domain points omega_k, return kronecker delta
         elems.each_with_index do |omega_i, i|
@@ -71,10 +69,12 @@ module Vellum
           end
         end
 
-        # Otherwise evaluate batch inverse of (x - omega_i)
-        elems.map do |omega_i|
-          denom = x_elem - omega_i
-          (omega_i * n_inv * zh) / denom
+        # Invert all nonzero differences with a single field inversion.
+        zh = evaluate_vanishing_polynomial(x_elem)
+        n_inv = @field.element(@size).inv
+        inverses = Interpolation.batch_inverse(elems.map { |omega_i| x_elem - omega_i }, @field)
+        elems.zip(inverses).map do |omega_i, reciprocal|
+          omega_i * n_inv * zh * reciprocal
         end
       end
     end
