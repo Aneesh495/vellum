@@ -8,6 +8,27 @@ module Vellum
     # Barycentric interpolation weights, and polynomial synthesis from sample points.
     module Interpolation
       class << self
+        # Montgomery's batch inversion trick: one inverse of the product,
+        # then recover each reciprocal from prefix products and a reverse walk.
+        # Empty input uses no inverse; a zero member fails as scalar inversion does.
+        def batch_inverse(values, field)
+          return [] if values.empty?
+
+          prefixes = []
+          product = field.one
+          values.each do |value|
+            prefixes << product
+            product = product * value
+          end
+          reciprocal = product.inv
+          result = Array.new(values.length)
+          (values.length - 1).downto(0) do |i|
+            result[i] = prefixes[i] * reciprocal
+            reciprocal = reciprocal * values[i]
+          end
+          result
+        end
+
         # Reconstructs the unique minimal degree polynomial passing through points (xs[i], ys[i])
         def lagrange_interpolate(xs, ys, field)
           raise ArgumentError, "Length mismatch: #{xs.length} xs vs #{ys.length} ys" unless xs.length == ys.length
@@ -56,9 +77,9 @@ module Vellum
           num = field.zero
           den = field.zero
 
+          inverse_differences = batch_inverse(xs.map { |sample| x - sample }, field)
           n.times do |j|
-            diff = x - xs[j]
-            term = weights[j] * diff.inv
+            term = weights[j] * inverse_differences[j]
             num = num + (term * ys[j])
             den = den + term
           end
@@ -76,10 +97,9 @@ module Vellum
 
               weights[j] = weights[j] * (xs[j] - xs[k])
             end
-            weights[j] = weights[j].inv
           end
 
-          weights
+          batch_inverse(weights, field)
         end
       end
     end
