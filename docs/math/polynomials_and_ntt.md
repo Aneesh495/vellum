@@ -85,3 +85,11 @@ $$L_i(X) = \prod_{j=0, j \ne i}^{n-1} \frac{X - \omega^j}{\omega^i - \omega^j} =
 For any set of values $y_0, y_1, \dots, y_{n-1}$, the unique interpolating polynomial of degree $< n$ is:
 $$P(X) = \sum_{i=0}^{n-1} y_i L_i(X)$$
 Using barycentric weights and the vanishing polynomial formula, evaluating $P(\zeta)$ at an arbitrary point $\zeta \notin H$ takes $O(n)$ operations without reconstructing the full polynomial coefficients.
+
+## 6. Incremental index permutation
+
+A length-n radix-2 transform requires a positive power-of-two domain. Short coefficient/evaluation vectors retain zero-padding semantics; a longer vector is rejected rather than silently discarded.
+
+Let r(i) reverse the m binary digits of i for n = 2^m. The sequence starts at zero. Incrementing i reverses a carry chain: toggle the most significant bit of r first, clear consecutive set bits moving right, then toggle the first clear bit. After that update r = r(i+1). Swap entries only when i < r(i), since reversal is an involution. The loop needs constant auxiliary storage. Over n-1 increments the number of toggled bits is 2(n-1)-m, versus n*m individual bit-processing iterations for reversing every index from scratch. This is an index-work comparison, not an end-to-end elapsed speed claim; the field butterflies remain O(n log n).
+
+The native test compares every permutation for sizes 1 through 4096 with a literal binary-string reversal, verifies the involution, checks independent direct finite-field evaluations and padded round trips, and rejects malformed lengths. The arithmetic and valid transform outputs are preserved.
