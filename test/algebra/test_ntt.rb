@@ -85,4 +85,13 @@ class TestNTT < Minitest::Test
 
     assert_equal expected_prod.coeffs, fast_prod.coeffs
   end
+  def test_oversized_vectors_are_not_silently_truncated
+    values = Array.new(9) { |i| @field.element(i + 1) }
+    ntt = Vellum::Algebra::NTT
+    shift = @field.element(5)
+    assert_raises(ArgumentError) { ntt.forward(values, @domain) }
+    assert_raises(ArgumentError) { ntt.inverse(values, @domain) }
+    assert_raises(ArgumentError) { ntt.coset_forward(values, @domain, shift) }
+    assert_raises(ArgumentError) { ntt.coset_inverse(values, @domain, shift) }
+  end
 end
