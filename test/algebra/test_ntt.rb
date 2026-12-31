@@ -85,4 +85,42 @@ class TestNTT < Minitest::Test
 
     assert_equal expected_prod.coeffs, fast_prod.coeffs
   end
+  def test_oversized_vectors_are_not_silently_truncated
+    values = Array.new(9) { |i| @field.element(i + 1) }
+    ntt = Vellum::Algebra::NTT
+    shift = @field.element(5)
+    assert_raises(ArgumentError) { ntt.forward(values, @domain) }
+    assert_raises(ArgumentError) { ntt.inverse(values, @domain) }
+    assert_raises(ArgumentError) { ntt.coset_forward(values, @domain, shift) }
+    assert_raises(ArgumentError) { ntt.coset_inverse(values, @domain, shift) }
+  end
+  def test_incremental_bit_reversal_matches_literal_binary_oracle
+    ntt = Vellum::Algebra::NTT
+    (0..12).each do |bits|
+      size = 1 << bits
+      original = (0...size).to_a
+      expected = original.map { |i| bits.zero? ? 0 : i.to_s(2).rjust(bits, "0").reverse.to_i(2) }
+      actual = original.dup
+      ntt.bit_reverse!(actual)
+      assert_equal expected, actual, "bits=#{bits}"
+      ntt.bit_reverse!(actual)
+      assert_equal original, actual
+    end
+    assert_raises(ArgumentError) { ntt.bit_reverse!([]) }
+    assert_raises(ArgumentError) { ntt.bit_reverse!([0, 1, 2]) }
+  end
+
+  def test_transform_padding_and_literal_evaluations
+    ntt = Vellum::Algebra::NTT
+    (0..6).each do |bits|
+      domain = Vellum::Algebra::EvaluationDomain.new(@field, 1 << bits)
+      coeffs = Array.new([1, domain.size - 1].max) { |i| @field.element(i * i + 1) }
+      expected = domain.elements.map do |w|
+        coeffs.each_with_index.reduce(@field.zero) { |sum, (c, i)| sum + c * (w**i) }
+      end
+      actual = ntt.forward(coeffs, domain)
+      assert_equal expected, actual
+      assert_equal coeffs + Array.new(domain.size - coeffs.length) { @field.zero }, ntt.inverse(actual, domain)
+    end
+  end
 end

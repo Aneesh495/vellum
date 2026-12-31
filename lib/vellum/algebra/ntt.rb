@@ -14,7 +14,8 @@ module Vellum
         # evaluations at [1, omega, omega^2, ..., omega^(n-1)].
         def forward(coeffs, domain)
           n = domain.size
-          padded = coeffs + Array.new([0, n - coeffs.length].max) { domain.field.zero }
+          raise ArgumentError, "Coefficient vector exceeds transform domain" if coeffs.length > n
+          padded = coeffs + Array.new(n - coeffs.length) { domain.field.zero }
           a = padded[0...n].dup
           bit_reverse!(a)
 
@@ -45,7 +46,8 @@ module Vellum
         # Inverse NTT: converts evaluation vector back to polynomial coefficients.
         def inverse(evals, domain)
           n = domain.size
-          padded = evals + Array.new([0, n - evals.length].max) { domain.field.zero }
+          raise ArgumentError, "Evaluation vector exceeds transform domain" if evals.length > n
+          padded = evals + Array.new(n - evals.length) { domain.field.zero }
           a = padded[0...n].dup
           bit_reverse!(a)
 
@@ -77,7 +79,8 @@ module Vellum
         # Scales c_i by g^i before running forward NTT.
         def coset_forward(coeffs, domain, shift)
           n = domain.size
-          padded = coeffs + Array.new([0, n - coeffs.length].max) { domain.field.zero }
+          raise ArgumentError, "Coefficient vector exceeds transform domain" if coeffs.length > n
+          padded = coeffs + Array.new(n - coeffs.length) { domain.field.zero }
           curr_shift = domain.field.one
 
           scaled = padded[0...n].map do |c|
@@ -127,14 +130,21 @@ module Vellum
         # In-place bit-reversal permutation for length n = 2^k
         def bit_reverse!(arr)
           n = arr.length
-          log_n = Math.log2(n).to_i
+          raise ArgumentError, "Permutation length must be a positive power of two" unless n.positive? && (n & (n - 1)).zero?
 
-          (0...n).each do |i|
-            rev = reverse_bits(i, log_n)
-            if i < rev
-              arr[i], arr[rev] = arr[rev], arr[i]
+          # Increment the reversed binary index: carry travels from the
+          # most significant bit towards the least significant bit.
+          rev = 0
+          (1...n).each do |i|
+            bit = n >> 1
+            while (rev & bit) != 0
+              rev ^= bit
+              bit >>= 1
             end
+            rev ^= bit
+            arr[i], arr[rev] = arr[rev], arr[i] if i < rev
           end
+          arr
         end
 
         def reverse_bits(val, bits)
